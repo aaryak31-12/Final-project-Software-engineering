@@ -1,7 +1,7 @@
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QAction, QIcon, QKeySequence, QPixmap
 from PySide6.QtWidgets import QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLineEdit, QComboBox, QTableView, QAbstractItemView, QHeaderView, QFrame, QApplication
-from add_product_panel import AddProductPanel
+from UI.add_product_panel import AddProductPanel
 
 
 class MainWindow(QMainWindow):
@@ -102,10 +102,10 @@ class MainWindow(QMainWindow):
             self.side_drawer.hide()
             self.add_product_btn.setText("+ Add Product")
 
+if __name__ == "__main__":
+    app = QApplication([])
 
-app = QApplication([])
+    window = MainWindow()
+    window.show()
 
-window = MainWindow()
-window.show()
-
-app.exec()
+    app.exec()

@@ -1,8 +1,108 @@
 # text menu to test the backend before the PySide6 is ready
-
+import sys
+from PySide6.QtWidgets import QApplication, QMessageBox
+from PySide6.QtGui import QStandardItemModel, QStandardItem, QColor
+from PySide6.QtCore import Qt
+from UI.IMS import MainWindow
 from inventory_backend import InventoryManager
 
 
+class InventoryApp:
+    def __init__(self):
+        self.app = QApplication(sys.argv)
+        self.window = MainWindow()
+        self.inventory = InventoryManager()
+
+        self.table_model = QStandardItemModel()
+        self.table_model.setHorizontalHeaderLabels([
+            "Product Name / ID", "Category", "Quantity", "Low Stock Threshold", "Status"
+        ])
+        self.window.table_view.setModel(self.table_model)
+
+        self.window.table_view.verticalHeader().setDefaultSectionSize(48)
+
+        self.connect_signals()
+        self.refresh_table()
+
+    def connect_signals(self):
+        self.window.add_product_form.product_submitted.connect(self.handle_add_product)
+        self.window.search_input.textChanged.connect(self.refresh_table)
+        self.window.category_filter.currentTextChanged.connect(self.refresh_table)
+
+    def handle_add_product(self, form_data):
+        try:
+            self.inventory.add_product(
+                form_data["product_id"],
+                form_data["name"],
+                form_data["category"],
+                form_data["quantity"],
+                form_data["low_stock_threshold"]
+            )
+            self.refresh_table()
+        except ValueError as error:
+            QMessageBox.warning(self.window, "Invalid Input", str(error))
+
+    def handle_search(self, text):
+        text = text.strip()
+        if text:
+            products = self.inventory.search_products(text)
+        else:
+            products = self.inventory.get_all_products()
+        self.populate_table(products)
+
+    def handle_filter(self, _=None):
+        category = str(self.window.category_filter.currentText()).strip()
+    
+        if category == "All Categories":
+            products = self.inventory.get_all_products()
+        else:
+            products = self.inventory.filter_products(category)
+        self.populate_table(products)
+        
+
+    def refresh_table(self):
+        search_text = self.window.search_input.text().strip()
+        selected_category = str(self.window.category_filter.currentText()).strip()
+
+        category_filter = None if selected_category in ("All Categories", "") else selected_category
+        products = self.inventory.list_products(
+            search = search_text,
+            category = category_filter
+        )
+        self.populate_table(products)
+
+    def populate_table(self, products):
+        self.table_model.removeRows(0, self.table_model.rowCount())
+        for product in products:
+            # Name and product ID in one cell
+            name_id_text = f"{product['name']}\nID: {product['product_id']}"
+            name_id_item = QStandardItem(name_id_text)
+
+            category_item = QStandardItem(product["category"])
+            qty_item = QStandardItem(str(product["quantity"]))
+            threshold_item = QStandardItem(str(product["low_stock_threshold"]))
+            status_item = QStandardItem(product["status"])
+
+            #Highlight low stock products in red
+            status_lower = product["status"].lower()
+            if "out" in status_lower:
+                status_item.setForeground(QColor("red"))
+            elif "low" in status_lower:
+                status_item.setForeground(QColor("orange"))
+            else:
+                status_item.setForeground(QColor("green"))
+
+            row = [name_id_item, category_item, qty_item, threshold_item, status_item]
+            for item in row:
+                item.setEditable(False)  # Make cells non-editable
+            self.table_model.appendRow(row)
+
+    def run(self):
+        self.window.show()
+        sys.exit(self.app.exec())
+
+    
+"""
 def show_products(products):
     if len(products) == 0:
         print("No products found.")
@@ -117,7 +217,8 @@ def main():
 
         except ValueError as error:
             print("Error:", error)
-
+"""
 
 if __name__ == "__main__":
-    main()
+    gui = InventoryApp()
+    gui.run()
