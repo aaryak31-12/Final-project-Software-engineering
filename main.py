@@ -26,8 +26,34 @@ class InventoryApp:
 
     def connect_signals(self):
         self.window.add_product_form.product_submitted.connect(self.handle_add_product)
+        self.window.edit_product_btn.clicked.connect(self.open_edit_drawer)
+        self.window.add_product_form.product_edited.connect(self.handle_edit_product)
         self.window.search_input.textChanged.connect(self.refresh_table)
         self.window.category_filter.currentTextChanged.connect(self.refresh_table)
+        self.window.add_product_form.product_deleted.connect(self.handle_delete_product)
+
+        # Enable / Disable the Edit Product button based on selection
+        self.window.table_view.selectionModel().selectionChanged.connect(self.on_selection_changed)
+
+    def on_selection_changed(self):
+        has_selection = self.window.table_view.selectionModel().hasSelection()
+        self.window.edit_product_btn.setEnabled(has_selection)
+
+    def open_edit_drawer(self):
+        indexes = self.window.table_view.selectionModel().selectedRows()
+        if not indexes:
+            return  # No selection, do nothing
+
+        # get full product data from the selected row
+        row_index = indexes[0].row()
+        product_data = self.table_model.item(row_index, 0).data(Qt.UserRole)  # First column
+
+        # Load data
+        self.window.add_product_form.set_edit_mode(product_data)
+        self.window.side_drawer.show()
+        self.window.add_product_btn.setChecked(True)
+        self.window.add_product_btn.setText("Close Drawer")
+
 
     def handle_add_product(self, form_data):
         try:
@@ -41,6 +67,22 @@ class InventoryApp:
             self.refresh_table()
         except ValueError as error:
             QMessageBox.warning(self.window, "Invalid Input", str(error))
+
+    def handle_edit_product(self, form_data):
+        try:
+            self.inventory.edit_product(
+                form_data["product_id"],
+                form_data["name"],
+                form_data["category"],
+                form_data["quantity"],
+                form_data["low_stock_threshold"]
+            )
+            self.window.side_drawer.hide()
+            self.window.add_product_btn.setChecked(False)
+            self.window.add_product_btn.setText("+ Add Product")
+            self.refresh_table()
+        except ValueError as error:
+            QMessageBox.warning(self.window, "Edit Error", str(error))
 
     def handle_search(self, text):
         text = text.strip()
@@ -77,6 +119,7 @@ class InventoryApp:
             # Name and product ID in one cell
             name_id_text = f"{product['name']}\nID: {product['product_id']}"
             name_id_item = QStandardItem(name_id_text)
+            name_id_item.setData(product, Qt.UserRole)  # Store the full product data for later use
 
             category_item = QStandardItem(product["category"])
             qty_item = QStandardItem(str(product["quantity"]))
@@ -96,6 +139,28 @@ class InventoryApp:
             for item in row:
                 item.setEditable(False)  # Make cells non-editable
             self.table_model.appendRow(row)
+
+    def handle_delete_product(self, product_id):
+        product_name = self.window.add_product_form.name_input.text().strip()
+
+        reply = QMessageBox.question(
+            self.window,
+            "Confirm Deletion",
+            f"Are you sure you want to delete the product '{product_name}' (ID: {product_id})?",
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.No
+        )
+
+        if reply == QMessageBox.Yes:
+            try:
+                self.inventory.remove_product(product_id)
+                self.window.side_drawer.hide()
+                self.window.add_product_btn.setChecked(False)
+                self.window.add_product_btn.setText("+ Add Product")
+                self.refresh_table()
+                QMessageBox.information(self.window, "Product Removed", f"Product '{product_name}' has been removed.")
+            except ValueError as error:
+                QMessageBox.warning(self.window, "Remove Error", str(error))
 
     def run(self):
         self.window.show()

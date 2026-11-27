@@ -44,7 +44,11 @@ class MainWindow(QMainWindow):
         self.category_filter.addItems(["Electronics", "Apparel", "Logistics", "Office Supplies"])
         self.category_filter.setFixedHeight(36)
         self.category_filter.setFixedWidth(180)
-        
+        # Edit Product
+        self.edit_product_btn = QPushButton("Edit Product")
+        self.edit_product_btn.setFixedHeight(36)
+        self.edit_product_btn.setFixedWidth(120)
+        self.edit_product_btn.setEnabled(False)  # Initially disabled until a product is selected
         # Add Product
         self.add_product_btn = QPushButton("+ Add Product")
         self.add_product_btn.setCheckable(True) # Stays toggled down when clicked
@@ -54,6 +58,7 @@ class MainWindow(QMainWindow):
         # Top Bar
         top_bar_layout.addWidget(self.search_input, stretch=1)
         top_bar_layout.addWidget(self.category_filter)
+        top_bar_layout.addWidget(self.edit_product_btn)
         top_bar_layout.addWidget(self.add_product_btn)
         
         self.main_layout.addLayout(top_bar_layout)
@@ -96,6 +101,7 @@ class MainWindow(QMainWindow):
     def toggle_side_drawer(self, checked):
         """Shows or hides the side drawer."""
         if checked:
+            self.add_product_form.set_add_mode()
             self.side_drawer.show()
             self.add_product_btn.setText("Close Drawer")
         else:

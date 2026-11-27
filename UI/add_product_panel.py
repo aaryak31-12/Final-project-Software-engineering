@@ -5,9 +5,13 @@ from PySide6.QtCore import Signal, Qt
 
 class AddProductPanel(QWidget):
     product_submitted = Signal(dict)
+    product_edited = Signal(dict)  # Signal for edited product data
+    product_deleted = Signal(str)  # Signal for deleted product ID
 
     def __init__(self, parent=None):
         super().__init__(parent)
+        self.is_edit_mode = False  # Flag to track if the form is in edit mode
+
         self.main_layout = QVBoxLayout(self)
         self.main_layout.setContentsMargins(5, 5, 5, 5)
         self.main_layout.setSpacing(15)
@@ -67,9 +71,53 @@ class AddProductPanel(QWidget):
             QPushButton:hover { background-color: #106EBE; }
             QPushButton:pressed { background-color: #005A9E; }
         """)
-        
+
+        self.delete_btn = QPushButton("Remove Product")
+        self.delete_btn.setFixedHeight(36)
+        self.delete_btn.setStyleSheet("""
+            QPushButton {
+                background-color: #DC2626; 
+                color: white; 
+                font-weight: bold; 
+                border-radius: 4px;
+            }
+            QPushButton:hover { background-color: #A4262C; }
+            QPushButton:pressed { background-color: #8E1F24; }
+        """)
+        self.delete_btn.hide()  # Initially hidden; only shown in edit mode
+
         self.main_layout.addWidget(self.save_btn)
+        self.main_layout.addWidget(self.delete_btn)
         self.save_btn.clicked.connect(self.handle_save)
+        self.delete_btn.clicked.connect(self.handle_delete)
+
+    def set_add_mode(self):
+        """Switches the form to Add Product mode."""
+        self.is_edit_mode = False
+        self.title_label.setText("Add New Product")
+        self.save_btn.setText("Save Product")
+        self.id_input.setEnabled(True)
+        self.delete_btn.hide()  # Hide delete button in add mode
+        self.clear_form()
+
+    def set_edit_mode(self, product_data):
+        """Switches the form to Edit Product mode and populates fields with existing data."""
+        self.is_edit_mode = True
+        self.title_label.setText(f"Edit Product ({product_data['product_id']})")
+        self.save_btn.setText("Update Product")
+        self.delete_btn.show()  # Show delete button in edit mode
+
+        self.id_input.setText(str(product_data.get("product_id", "")))
+        self.id_input.setEnabled(False)  # Product ID should not be editable
+        self.id_input.setStyleSheet("")
+        
+        # Populate fields with existing product data
+        self.name_input.setText(str(product_data.get("name", "")))
+        self.name_input.setStyleSheet("")
+
+        self.category_input.setCurrentText(str(product_data.get("category", "")))
+        self.qty_input.setValue(int(product_data.get("quantity", 0)))
+        self.alert_threshold_input.setValue(int(product_data.get("low_stock_threshold", 5)))
 
     def handle_save(self):
         product_id = self.id_input.text().strip()
@@ -89,8 +137,7 @@ class AddProductPanel(QWidget):
             self.name_input.setPlaceholderText("Name is required!")
             has_error = True
         else:
-            self.name_input.setStyleSheet("")
-            
+            self.name_input.setStyleSheet("")    
         if has_error:
             return
         
@@ -101,9 +148,21 @@ class AddProductPanel(QWidget):
             "quantity": self.qty_input.value(),
             "low_stock_threshold": self.alert_threshold_input.value()
         }
+
+        if self.is_edit_mode:
+            self.product_edited.emit(form_data)
+        else:
+            self.product_submitted.emit(form_data)
+            self.clear_form()
         
-        self.product_submitted.emit(form_data)
-        self.clear_form()
+        #self.product_submitted.emit(form_data)
+        #self.clear_form()
+
+    def handle_delete(self):
+        """Emits a signal to delete the product based on its ID."""
+        product_id = self.id_input.text().strip()
+        if product_id:
+            self.product_deleted.emit(product_id)
         
     def clear_form(self):
         self.id_input.clear()
