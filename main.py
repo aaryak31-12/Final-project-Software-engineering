@@ -133,7 +133,7 @@ class InventoryApp:
             elif "low" in status_lower:
                 status_item.setForeground(QColor("orange"))
             else:
-                status_item.setForeground(QColor("green"))
+                status_item.setForeground(QColor("#16A34A"))
 
             row = [name_id_item, category_item, qty_item, threshold_item, status_item]
             for item in row:

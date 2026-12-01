@@ -98,6 +98,18 @@ class MainWindow(QMainWindow):
         
         self.add_product_btn.clicked.connect(self.toggle_side_drawer)
 
+        self.side_drawer.setStyleSheet("""
+            QFrame {
+                background-color: palette(base);
+                border: 1px solid palette(mid);
+                border-radius: 6px;
+            }
+            QLabel {
+                border: none;
+                background: transparent;
+            }
+        """)
+
     def toggle_side_drawer(self, checked):
         """Shows or hides the side drawer."""
         if checked:
