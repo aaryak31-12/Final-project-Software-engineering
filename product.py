@@ -18,7 +18,7 @@ def check_text(value, field_name):
 
 
 def check_number(value, field_name, allow_zero=True):
-    # The GUI might send a number as text, such as "12".
+    # the GUI might send a number as text, such as "12".
     if type(value) == int:
         number = value
     elif isinstance(value, str) and value.strip().isascii() and value.strip().isdigit():
@@ -39,11 +39,11 @@ def check_number(value, field_name, allow_zero=True):
 
 
 def row_to_product(row):
-    # Return None when the requested product does not exist.
+    # returning none when the requested product does not exist.
     if row is None:
         return None
 
-    # Each product is a plain dictionary, easy for the GUI to read.
+    # each product is a plain dictionary, easy for the GUI to read.
     product = {
         "product_id": row["product_id"],
         "name": row["name"],
@@ -52,8 +52,11 @@ def row_to_product(row):
         "low_stock_threshold": row["low_stock_threshold"]
     }
 
-    # A product is low stock when its quantity is at or below the threshold.
-    if product["quantity"] <= product["low_stock_threshold"]:
+    # determining the stock status based on quantity and threshold.
+    if product["quantity"] == 0:
+        product["is_low_stock"] = True
+        product["status"] = "Out of Stock"
+    elif product["quantity"] <= product["low_stock_threshold"]:
         product["is_low_stock"] = True
         product["status"] = "Low Stock"
     else:
