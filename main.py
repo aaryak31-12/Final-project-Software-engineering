@@ -1,6 +1,7 @@
 # text menu to test the backend before the PySide6 is ready
+from itertools import product
 import sys
-from PySide6.QtWidgets import QApplication, QMessageBox
+from PySide6.QtWidgets import QApplication, QMessageBox, QSpinBox
 from PySide6.QtGui import QStandardItemModel, QStandardItem, QColor
 from PySide6.QtCore import Qt
 from UI.IMS import MainWindow
@@ -84,6 +85,34 @@ class InventoryApp:
         except ValueError as error:
             QMessageBox.warning(self.window, "Edit Error", str(error))
 
+    def create_quantity_spinbox(self, product):
+        spinbox = QSpinBox()
+        spinbox.setRange(0, 99999)
+        spinbox.setValue(int(product["quantity"]))
+        spinbox.setFixedHeight(30)
+        spinbox.setMinimumWidth(85)
+
+        product_id = product["product_id"]
+
+        def on_quantity_changed(new_val):
+            current_val = int(product["quantity"])
+            diff = new_val - current_val
+            if diff == 0:
+                return  # No change
+
+            try:
+                if diff > 0:
+                    self.inventory.increase_stock(product_id, diff)
+                else:
+                    self.inventory.decrease_stock(product_id, abs(diff))
+                self.refresh_table()
+            except ValueError as error:
+                QMessageBox.warning(self.window, "Stock Update Error", str(error))
+                self.refresh_table()  # Reset to the original value if there's an error
+
+        spinbox.valueChanged.connect(on_quantity_changed)
+        return spinbox
+
     def handle_search(self, text):
         text = text.strip()
         if text:
@@ -115,14 +144,14 @@ class InventoryApp:
 
     def populate_table(self, products):
         self.table_model.removeRows(0, self.table_model.rowCount())
-        for product in products:
+        for row_idx, product in enumerate(products):
             # Name and product ID in one cell
             name_id_text = f"{product['name']}\nID: {product['product_id']}"
             name_id_item = QStandardItem(name_id_text)
             name_id_item.setData(product, Qt.UserRole)  # Store the full product data for later use
 
             category_item = QStandardItem(product["category"])
-            qty_item = QStandardItem(str(product["quantity"]))
+            qty_item = QStandardItem("") #qty_item = QStandardItem(str(product["quantity"]))
             threshold_item = QStandardItem(str(product["low_stock_threshold"]))
             status_item = QStandardItem(product["status"])
 
@@ -139,6 +168,11 @@ class InventoryApp:
             for item in row:
                 item.setEditable(False)  # Make cells non-editable
             self.table_model.appendRow(row)
+
+            # Add a QSpinBox for the quantity column
+            qty_index = self.table_model.index(row_idx, 2)
+            qty_spinbox = self.create_quantity_spinbox(product)
+            self.window.table_view.setIndexWidget(qty_index, qty_spinbox)
 
     def handle_delete_product(self, product_id):
         product_name = self.window.add_product_form.name_input.text().strip()
