@@ -33,7 +33,7 @@ class AddProductPanel(QWidget):
         self.name_input.setPlaceholderText("e.g., iPhone 15 Pro")
         
         self.category_input = QComboBox()
-        self.category_input.addItems(["Electronics", "Apparel", "Logistics", "Office Supplies"])
+        self.category_input.addItems(["Electronics", "Apparel", "Logistics", "Office Supplies", "Food & Beverages", "Health & Personal Care", "Tools & Hardwares", "Others"])
         
         # Side-by-Side Horizontal Row for Stock and Threshold
         stock_layout = QHBoxLayout()

@@ -1,6 +1,6 @@
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QAction, QIcon, QKeySequence, QPixmap
-from PySide6.QtWidgets import QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLineEdit, QComboBox, QTableView, QAbstractItemView, QHeaderView, QFrame, QApplication
+from PySide6.QtWidgets import QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLineEdit, QComboBox, QTableView, QAbstractItemView, QHeaderView, QFrame, QApplication, QLabel
 from UI.add_product_panel import AddProductPanel
 
 
@@ -20,6 +20,7 @@ class MainWindow(QMainWindow):
         self.main_layout.setSpacing(10)
 
         self.setup_top_bar()
+        self.setup_dashboard()
         self.setup_body_content()
 
         self.setStyleSheet("QSpinBox { padding-right: 24px; }"
@@ -29,19 +30,19 @@ class MainWindow(QMainWindow):
         """Search bar, category filters, and action buttons."""
         top_bar_layout = QHBoxLayout()
         top_bar_layout.setSpacing(10)
-        
+
         # Search Input
         self.search_input = QLineEdit()
         self.search_input.setPlaceholderText("Search by product name or ID...")
         self.search_input.setClearButtonEnabled(True)
         self.search_input.setFixedHeight(36)
-        
+
         # Category Filter Dropdown
         self.category_filter = QComboBox()
         self.category_filter.addItem("All Categories")
 
         # Placeholder categories
-        self.category_filter.addItems(["Electronics", "Apparel", "Logistics", "Office Supplies"])
+        self.category_filter.addItems(["Electronics", "Apparel", "Logistics", "Office Supplies", "Food & Beverages", "Health & Personal Care", "Tools & Hardwares", "Others"])
         self.category_filter.setFixedHeight(36)
         self.category_filter.setFixedWidth(180)
         # Edit Product
@@ -54,14 +55,55 @@ class MainWindow(QMainWindow):
         self.add_product_btn.setCheckable(True) # Stays toggled down when clicked
         self.add_product_btn.setFixedHeight(36)
         self.add_product_btn.setFixedWidth(140)
-        
+
         # Top Bar
         top_bar_layout.addWidget(self.search_input, stretch=1)
         top_bar_layout.addWidget(self.category_filter)
         top_bar_layout.addWidget(self.edit_product_btn)
         top_bar_layout.addWidget(self.add_product_btn)
-        
+
         self.main_layout.addLayout(top_bar_layout)
+
+    def setup_dashboard(self):
+        """Displays the total products and inventory quantity."""
+        dashboard_layout = QHBoxLayout()
+        dashboard_layout.setSpacing(10)
+
+        # Total Products
+        self.total_products_label = QLabel("Total Products: 0")
+        self.total_products_label.setAlignment(Qt.AlignCenter)
+        self.total_products_label.setFixedHeight(50)
+
+        # Total Inventory Quantity
+        self.total_quantity_label = QLabel("Total Inventory Quantity: 0")
+        self.total_quantity_label.setAlignment(Qt.AlignCenter)
+        self.total_quantity_label.setFixedHeight(50)
+
+        # Low Stock Products
+        self.low_stock_label = QLabel("Low Stock Products: 0")
+        self.low_stock_label.setAlignment(Qt.AlignCenter)
+        self.low_stock_label.setFixedHeight(50)
+
+        # Dashboard styling
+        dashboard_style = """
+            QLabel {
+                background-color: palette(alternate-base);
+                border: 1px solid palette(mid);
+                border-radius: 6px;
+                font-size: 16px;
+                font-weight: bold;
+            }
+        """
+
+        self.total_products_label.setStyleSheet(dashboard_style)
+        self.total_quantity_label.setStyleSheet(dashboard_style)
+        self.low_stock_label.setStyleSheet(dashboard_style)
+
+        dashboard_layout.addWidget(self.total_products_label)
+        dashboard_layout.addWidget(self.total_quantity_label)
+        dashboard_layout.addWidget(self.low_stock_label)
+
+        self.main_layout.addLayout(dashboard_layout)
 
     def setup_body_content(self):
         """Creates the main body layout with the product table and side drawer for adding products."""
@@ -75,27 +117,27 @@ class MainWindow(QMainWindow):
         self.table_view.setAlternatingRowColors(True)
         self.table_view.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self.table_view.verticalHeader().setVisible(False) 
-        
+
         # Side Panel
         self.side_drawer = QFrame()
         self.side_drawer.setFrameShape(QFrame.StyledPanel)
         self.side_drawer.setFixedWidth(340) 
         self.side_drawer.setStyleSheet("background-color: #fcfcfc; border: 1px solid #dcdcdc; border-radius: 6px;")
-        
+
         self.drawer_layout = QVBoxLayout(self.side_drawer)
         self.drawer_layout.setContentsMargins(12, 12, 12, 12)
 
         # Add Product Form
         self.add_product_form = AddProductPanel()
         self.drawer_layout.addWidget(self.add_product_form)
-        
+
         self.side_drawer.hide()
-        
+
         self.body_layout.addWidget(self.table_view, stretch=3)
         self.body_layout.addWidget(self.side_drawer, stretch=1)
-        
+
         self.main_layout.addLayout(self.body_layout)
-        
+
         self.add_product_btn.clicked.connect(self.toggle_side_drawer)
 
         self.side_drawer.setStyleSheet("""
