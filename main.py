@@ -1,7 +1,7 @@
 # text menu to test the backend before the PySide6 is ready
 from itertools import product
 import sys
-from PySide6.QtWidgets import QApplication, QMessageBox, QSpinBox
+from PySide6.QtWidgets import QApplication, QMessageBox, QSpinBox, QWidget, QHBoxLayout, QPushButton, QStyle
 from PySide6.QtGui import QStandardItemModel, QStandardItem, QColor
 from PySide6.QtCore import Qt
 from UI.IMS import MainWindow
@@ -93,25 +93,63 @@ class InventoryApp:
         spinbox.setMinimumWidth(85)
 
         product_id = product["product_id"]
+        current_val = int(product["quantity"])
 
+        # Save button beside the quantity
+        save_btn = QPushButton()
+        save_btn.setIcon(save_btn.style().standardIcon(QStyle.SP_DialogSaveButton))
+        save_btn.setFixedSize(30, 30)
+        save_btn.setToolTip("Save quantity")
+        save_btn.setEnabled(False)
+
+        # Enable the save button when the quantity changes
         def on_quantity_changed(new_val):
-            current_val = int(product["quantity"])
-            diff = new_val - current_val
-            if diff == 0:
-                return  # No change
+            save_btn.setEnabled(new_val != current_val)
 
-            try:
-                if diff > 0:
-                    self.inventory.increase_stock(product_id, diff)
-                else:
-                    self.inventory.decrease_stock(product_id, abs(diff))
-                self.refresh_table()
-            except ValueError as error:
-                QMessageBox.warning(self.window, "Stock Update Error", str(error))
-                self.refresh_table()  # Reset to the original value if there's an error
+        # Save the quantity after confirmation
+        def save_quantity():
+            new_val = spinbox.value()
+            diff = new_val - current_val
+
+            if diff == 0:
+                return
+
+            reply = QMessageBox.question(
+                self.window,
+                "Confirm Quantity Change",
+                f"Are you sure you want to change the quantity of '{product['name']}' from {current_val} to {new_val}?",
+                QMessageBox.Yes | QMessageBox.No,
+                QMessageBox.No
+            )
+
+            if reply == QMessageBox.Yes:
+                try:
+                    if diff > 0:
+                        self.inventory.increase_stock(product_id, diff)
+                    else:
+                        self.inventory.decrease_stock(product_id, abs(diff))
+
+                    self.refresh_table()
+
+                except ValueError as error:
+                    QMessageBox.warning(self.window, "Stock Update Error", str(error))
+                    self.refresh_table()
+            else:
+                spinbox.setValue(current_val)
 
         spinbox.valueChanged.connect(on_quantity_changed)
-        return spinbox
+        save_btn.clicked.connect(save_quantity)
+
+        # Place the quantity and save button side by side
+        quantity_widget = QWidget()
+        quantity_layout = QHBoxLayout(quantity_widget)
+        quantity_layout.setContentsMargins(0, 0, 0, 0)
+        quantity_layout.setSpacing(4)
+
+        quantity_layout.addWidget(spinbox, stretch=1)
+        quantity_layout.addWidget(save_btn)
+
+        return quantity_widget
 
     def handle_search(self, text):
         text = text.strip()
@@ -123,13 +161,29 @@ class InventoryApp:
 
     def handle_filter(self, _=None):
         category = str(self.window.category_filter.currentText()).strip()
-    
+
         if category == "All Categories":
             products = self.inventory.get_all_products()
         else:
             products = self.inventory.filter_products(category)
         self.populate_table(products)
-        
+
+
+    def refresh_dashboard(self):
+        # Get the overall inventory statistics
+        stats = self.inventory.get_dashboard_stats()
+
+        self.window.total_products_label.setText(
+            f"Total Products: {stats['total_products']}"
+        )
+
+        self.window.total_quantity_label.setText(
+            f"Total Inventory Quantity: {stats['total_inventory_quantity']}"
+        )
+
+        self.window.low_stock_label.setText(
+            f"Low Stock Products: {stats['low_stock_products']}"
+        )
 
     def refresh_table(self):
         search_text = self.window.search_input.text().strip()
@@ -141,6 +195,7 @@ class InventoryApp:
             category = category_filter
         )
         self.populate_table(products)
+        self.refresh_dashboard()
 
     def populate_table(self, products):
         self.table_model.removeRows(0, self.table_model.rowCount())
@@ -200,7 +255,7 @@ class InventoryApp:
         self.window.show()
         sys.exit(self.app.exec())
 
-    
+
 """
 def show_products(products):
     if len(products) == 0:
@@ -317,6 +372,7 @@ def main():
         except ValueError as error:
             print("Error:", error)
 """
+
 
 if __name__ == "__main__":
     gui = InventoryApp()
