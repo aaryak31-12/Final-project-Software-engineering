@@ -279,7 +279,7 @@ Products can only be removed when their quantity is zero.
 
 * **Fixed Product Categories:** Categories are currently predefined in the UI dropdown and cannot be dynamically added or renamed from within the interface.
 
-* **Immutable Product IDs:** Once a product is created, its Product ID is locked during editing to preserve database integrity. Changing a Product ID requires removing the item after reducing its quantity to zero and recreating it.
+* **Non-Editable Product IDs:** Once a product is created, its Product ID is locked during editing to preserve database integrity. Changing a Product ID requires removing the item after reducing its quantity to zero and recreating it.
 
 * **Product ID is Not Generated Automatically:** Product IDs must be entered manually.
 
