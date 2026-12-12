@@ -1,10 +1,17 @@
 #This file creates and connects to the local SQLite database
 
 import os
+import sys
 import sqlite3
 
-# The database file will be saved next to these Python files.
-DATABASE_FILE = os.path.join(os.path.dirname(__file__), "inventory.db")
+# Determines the database location when running from source or executable.
+if getattr(sys, "frozen", False):
+    BASE_DIR = os.path.dirname(sys.executable)
+else:
+    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+# database file will be saved next to the Python files or executable.
+DATABASE_FILE = os.path.join(BASE_DIR, "inventory.db")
 
 
 def get_connection(database_file=None):
